@@ -1,0 +1,642 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nabila Ahmad Browser VPN</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌐</text></svg>" />
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+
+        :root {
+            --chrome-bg: #f2f2f2;
+            --chrome-toolbar-bg: #e8eaed;
+            --chrome-addressbar-bg: #fff;
+            --chrome-border-color: #dadce0;
+            --chrome-text-color: #202124;
+            --chrome-button-bg: #f8f9fa;
+            --chrome-button-hover-bg: #e8eaed;
+            --chrome-button-active-bg: #dadce0;
+            --primary-color: #4285f4; /* Google Blue */
+            --secondary-text-color: #5f6368;
+            --scrollbar-thumb: #c0c0c0;
+            --scrollbar-track: #f1f1f1;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        html, body {
+            height: 100%;
+            overflow: hidden;
+            background-color: var(--chrome-bg);
+            color: var(--chrome-text-color);
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: var(--scrollbar-track);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--scrollbar-thumb);
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a8a8a8;
+        }
+
+        #app-container {
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        #top-bar {
+            display: flex;
+            align-items: center;
+            padding: 8px 10px;
+            background-color: var(--chrome-toolbar-bg);
+            border-bottom: 1px solid var(--chrome-border-color);
+            gap: 10px;
+            flex-shrink: 0;
+            min-height: 50px;
+        }
+
+        .browser-tab-button {
+            background-color: var(--chrome-button-bg);
+            border: 1px solid var(--chrome-border-color);
+            border-radius: 4px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 0.9em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            max-width: 150px;
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .browser-tab-button:hover {
+            background-color: var(--chrome-button-hover-bg);
+        }
+
+        .browser-tab-button.active {
+            background-color: var(--chrome-addressbar-bg);
+            border-bottom-color: var(--chrome-addressbar-bg);
+            z-index: 1;
+            position: relative;
+        }
+
+        .browser-tab-button .close-tab {
+            font-size: 0.8em;
+            margin-left: 8px;
+            color: var(--secondary-text-color);
+            padding: 2px;
+            border-radius: 50%;
+        }
+        .browser-tab-button .close-tab:hover {
+            background-color: var(--chrome-button-active-bg);
+            color: var(--chrome-text-color);
+        }
+
+        #add-browser-button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 4px;
+            padding: 6px 12px;
+            cursor: pointer;
+            font-size: 1.1em;
+            line-height: 1;
+            transition: background-color 0.2s;
+        }
+
+        #add-browser-button:hover {
+            background-color: #357ae8;
+        }
+
+        #browser-windows-container {
+            flex-grow: 1;
+            display: flex;
+            flex-wrap: wrap; /* Allows windows to wrap to the next line */
+            overflow-y: auto; /* Scroll if too many windows */
+            gap: 10px; /* Space between browser windows */
+            padding: 10px;
+            align-content: flex-start; /* Aligns items to the start of the cross-axis */
+            background-color: var(--chrome-bg);
+        }
+
+        .browser-window {
+            flex: 1 1 calc(50% - 15px); /* Two columns, considering gap */
+            min-width: 400px; /* Minimum width for a browser window */
+            height: calc(50% - 15px); /* Two rows, considering gap */
+            min-height: 300px; /* Minimum height for a browser window */
+            max-height: calc(100% - 20px); /* Max height relative to container */
+            display: flex;
+            flex-direction: column;
+            border: 1px solid var(--chrome-border-color);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+            background-color: var(--chrome-addressbar-bg);
+            position: relative;
+        }
+
+        .browser-window.active-view {
+            z-index: 2; /* Bring active view to front if using absolute positioning for single view */
+        }
+         /* For single view mode, only the active browser is visible */
+        .browser-window:not(.active-view) {
+            display: none;
+        }
+        #browser-windows-container.single-view .browser-window {
+            display: none;
+        }
+        #browser-windows-container.single-view .browser-window.active-view {
+            display: flex;
+            flex: 1 1 100%;
+            height: 100%;
+        }
+
+
+        .browser-toolbar {
+            display: flex;
+            align-items: center;
+            padding: 6px 8px;
+            background-color: var(--chrome-toolbar-bg);
+            border-bottom: 1px solid var(--chrome-border-color);
+            gap: 5px;
+            flex-shrink: 0;
+        }
+
+        .browser-toolbar .nav-button {
+            background-color: var(--chrome-button-bg);
+            border: 1px solid var(--chrome-border-color);
+            border-radius: 3px;
+            padding: 4px 8px;
+            cursor: pointer;
+            font-size: 0.9em;
+            line-height: 1;
+        }
+        .browser-toolbar .nav-button:hover {
+            background-color: var(--chrome-button-hover-bg);
+        }
+
+        .browser-toolbar .address-bar {
+            flex-grow: 1;
+            display: flex;
+            align-items: center;
+            background-color: var(--chrome-addressbar-bg);
+            border: 1px solid var(--chrome-border-color);
+            border-radius: 18px; /* Pill shape */
+            padding: 4px 12px;
+            height: 36px;
+            box-shadow: inset 0 1px 2px rgba(0,0,0,0.05);
+        }
+
+        .browser-toolbar .address-bar input {
+            flex-grow: 1;
+            border: none;
+            outline: none;
+            background: transparent;
+            font-size: 0.95em;
+            color: var(--chrome-text-color);
+            margin-left: 5px; /* Space for a potential icon */
+        }
+
+        .browser-toolbar .vpn-select {
+            margin-left: auto; /* Pushes to the right */
+            padding: 5px 8px;
+            border-radius: 3px;
+            border: 1px solid var(--chrome-border-color);
+            background-color: var(--chrome-addressbar-bg);
+            cursor: pointer;
+            font-size: 0.9em;
+            appearance: none; /* Remove default select arrow */
+            background-image: url('data:image/svg+xml;charset=US-ASCII,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20width%3D%22292.4%22%20height%3D%22292.4%22%3E%3Cpath%20fill%3D%22%23202124%22%20d%3D%22M287%2069.4a17.6%2017.6%200%200%200-13%205.4L146.2%20220.7%2018.8%2074.8a17.6%2017.6%200%200%0A0-25.3%2023.2%2023.2%200%200%200%200%2025.4l130.3%20141.6a17.6%2017.6%200%200%200%2025.3%200l130.3-141.6%20c9.2-9.4%209.2-24.6%200-33.9z%22%2F%3E%3C%2Fsvg%3E');
+            background-repeat: no-repeat;
+            background-position: right 8px center;
+            background-size: 12px;
+            padding-right: 25px; /* Make space for the arrow */
+        }
+
+        .browser-toolbar .vpn-select:focus {
+            outline: none;
+            border-color: var(--primary-color);
+        }
+
+        .browser-content iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            background-color: white; /* Default background for iframe content */
+        }
+
+        .browser-content {
+            flex-grow: 1;
+            overflow: hidden; /* Important for iframe content */
+            background-color: white;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+
+        /* View Mode Toggles */
+        #view-mode-toggles {
+            margin-left: 10px;
+            display: flex;
+            gap: 5px;
+        }
+
+        .view-mode-button {
+            background-color: var(--chrome-button-bg);
+            border: 1px solid var(--chrome-border-color);
+            border-radius: 4px;
+            padding: 6px 10px;
+            cursor: pointer;
+            font-size: 0.9em;
+        }
+        .view-mode-button:hover {
+            background-color: var(--chrome-button-hover-bg);
+        }
+        .view-mode-button.active {
+            background-color: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        /* Responsive adjustments for very small screens or too many windows */
+        @media (max-width: 768px) {
+            .browser-window {
+                flex: 1 1 100%; /* Single column layout */
+                height: 450px; /* Adjust height for single column */
+            }
+            #top-bar {
+                flex-wrap: wrap;
+                gap: 5px;
+                padding-bottom: 5px;
+            }
+            .browser-tab-button {
+                max-width: 120px;
+            }
+            #view-mode-toggles {
+                margin-left: 0;
+                margin-top: 5px;
+                width: 100%;
+                justify-content: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app-container">
+        <div id="top-bar">
+            <span style="font-weight: 500; font-size: 1.1em; color: var(--primary-color);">Nabila Ahmad VPN</span>
+            <div id="browser-tab-buttons">
+                <!-- Browser tab buttons will be inserted here by JavaScript -->
+            </div>
+            <button id="add-browser-button" title="Add New Browser Window">+</button>
+
+            <div id="view-mode-toggles">
+                <button class="view-mode-button active" id="multi-view-button" title="Show all windows side-by-side">Multi View</button>
+                <button class="view-mode-button" id="single-view-button" title="Show only the active window">Single View</button>
+            </div>
+        </div>
+
+        <div id="browser-windows-container" class="multi-view">
+            <!-- Browser windows will be inserted here by JavaScript -->
+        </div>
+    </div>
+
+    <script>
+        const browserWindowsContainer = document.getElementById('browser-windows-container');
+        const addBrowserButton = document.getElementById('add-browser-button');
+        const browserTabButtons = document.getElementById('browser-tab-buttons');
+        const multiViewButton = document.getElementById('multi-view-button');
+        const singleViewButton = document.getElementById('single-view-button');
+
+        let browserIdCounter = 0;
+        let activeBrowserId = null;
+        let browsers = {}; // Stores all browser window data
+
+        // List of European countries for VPN simulation
+        const europeanCountries = [
+            { code: 'DE', name: 'Germany' },
+            { code: 'FR', name: 'France' },
+            { code: 'GB', name: 'United Kingdom' },
+            { code: 'NL', name: 'Netherlands' },
+            { code: 'ES', name: 'Spain' },
+            { code: 'IT', name: 'Italy' },
+            { code: 'PL', name: 'Poland' },
+            { code: 'BE', name: 'Belgium' },
+            { code: 'SE', name: 'Sweden' },
+            { code: 'CH', name: 'Switzerland' },
+            { code: 'IE', name: 'Ireland' },
+            { code: 'AT', name: 'Austria' },
+            { code: 'PT', name: 'Portugal' },
+            // Add more as needed
+        ];
+
+        // Function to create a new browser window
+        function createBrowserWindow(url = 'about:blank', vpnCountryCode = '') {
+            browserIdCounter++;
+            const currentBrowserId = `browser-${browserIdCounter}`;
+
+            const browserWindow = document.createElement('div');
+            browserWindow.classList.add('browser-window');
+            browserWindow.id = currentBrowserId;
+            browserWindowsContainer.appendChild(browserWindow);
+
+            const toolbar = document.createElement('div');
+            toolbar.classList.add('browser-toolbar');
+            browserWindow.appendChild(toolbar);
+
+            const backButton = document.createElement('button');
+            backButton.classList.add('nav-button');
+            backButton.textContent = '←';
+            backButton.title = 'Back';
+            backButton.onclick = () => {
+                const iframe = browserWindow.querySelector('iframe');
+                if (iframe && iframe.contentWindow && iframe.contentWindow.history) {
+                    iframe.contentWindow.history.back();
+                }
+            };
+            toolbar.appendChild(backButton);
+
+            const forwardButton = document.createElement('button');
+            forwardButton.classList.add('nav-button');
+            forwardButton.textContent = '→';
+            forwardButton.title = 'Forward';
+            forwardButton.onclick = () => {
+                const iframe = browserWindow.querySelector('iframe');
+                if (iframe && iframe.contentWindow && iframe.contentWindow.history) {
+                    iframe.contentWindow.history.forward();
+                }
+            };
+            toolbar.appendChild(forwardButton);
+
+            const refreshButton = document.createElement('button');
+            refreshButton.classList.add('nav-button');
+            refreshButton.textContent = '↻';
+            refreshButton.title = 'Refresh';
+            refreshButton.onclick = () => {
+                const iframe = browserWindow.querySelector('iframe');
+                if (iframe) {
+                    iframe.src = iframe.src; // Reloads the current URL
+                }
+            };
+            toolbar.appendChild(refreshButton);
+
+            const addressBar = document.createElement('div');
+            addressBar.classList.add('address-bar');
+            toolbar.appendChild(addressBar);
+
+            const addressInput = document.createElement('input');
+            addressInput.type = 'text';
+            addressInput.placeholder = 'Search Google or type a URL';
+            addressInput.value = url === 'about:blank' ? '' : url;
+            addressInput.onkeydown = (e) => {
+                if (e.key === 'Enter') {
+                    let newUrl = addressInput.value;
+                    if (!newUrl.startsWith('http://') && !newUrl.startsWith('https://')) {
+                        newUrl = 'https://' + newUrl; // Default to https
+                    }
+                    if (newUrl.includes('.')) { // Simple check for domain
+                        iframe.src = newUrl;
+                    } else { // Assume it's a search query
+                        iframe.src = `https://www.google.com/search?q=${encodeURIComponent(newUrl)}`;
+                    }
+                    browsers[currentBrowserId].url = newUrl;
+                    updateTabButton(currentBrowserId);
+                }
+            };
+            addressBar.appendChild(addressInput);
+
+            const vpnSelect = document.createElement('select');
+            vpnSelect.classList.add('vpn-select');
+            vpnSelect.title = 'Select VPN Location (Simulated)';
+
+            // Add default option
+            let defaultOption = document.createElement('option');
+            defaultOption.value = '';
+            defaultOption.textContent = 'No VPN (Simulated)';
+            vpnSelect.appendChild(defaultOption);
+
+            // Add European countries
+            europeanCountries.forEach(country => {
+                let option = document.createElement('option');
+                option.value = country.code;
+                option.textContent = country.name;
+                vpnSelect.appendChild(option);
+            });
+            vpnSelect.value = vpnCountryCode; // Set initial VPN country
+            vpnSelect.onchange = (e) => {
+                const selectedCountryCode = e.target.value;
+                browsers[currentBrowserId].vpnCountryCode = selectedCountryCode;
+                console.log(`Browser ${currentBrowserId} VPN set to: ${selectedCountryCode}`);
+                // In a real app, this would trigger a proxy change for the iframe
+                // Example (requires backend): iframe.src = `/proxy?url=${encodeURIComponent(iframe.src)}&vpn=${selectedCountryCode}`;
+                updateTabButton(currentBrowserId);
+            };
+            toolbar.appendChild(vpnSelect);
+
+            const browserContent = document.createElement('div');
+            browserContent.classList.add('browser-content');
+            browserWindow.appendChild(browserContent);
+
+            const iframe = document.createElement('iframe');
+            iframe.src = url;
+            iframe.allow = "geolocation; microphone; camera"; // Basic permissions
+            iframe.sandbox = "allow-forms allow-modals allow-popups allow-pointer-lock allow-same-origin allow-scripts allow-top-navigation-by-user-activation"; // Basic sandbox
+            browserContent.appendChild(iframe);
+
+            iframe.onload = () => {
+                try {
+                    // Try to get the iframe's current URL for display in address bar
+                    // This is restricted by same-origin policy, so might not work for external sites
+                    const actualUrl = iframe.contentWindow.location.href;
+                    if (actualUrl && actualUrl !== 'about:blank') {
+                        addressInput.value = actualUrl;
+                        browsers[currentBrowserId].url = actualUrl;
+                    }
+                } catch (e) {
+                    // console.warn("Could not get iframe URL due to same-origin policy:", e);
+                    // Fallback to what we set
+                }
+                updateTabButton(currentBrowserId);
+            };
+
+            // Store browser data
+            browsers[currentBrowserId] = {
+                id: currentBrowserId,
+                element: browserWindow,
+                iframe: iframe,
+                addressInput: addressInput,
+                vpnSelect: vpnSelect,
+                url: url,
+                vpnCountryCode: vpnCountryCode,
+                title: 'New Tab' // Default title
+            };
+
+            createTabButton(currentBrowserId);
+            activateBrowser(currentBrowserId);
+        }
+
+        function createTabButton(browserId) {
+            const browser = browsers[browserId];
+
+            const tabButton = document.createElement('button');
+            tabButton.classList.add('browser-tab-button');
+            tabButton.id = `tab-${browserId}`;
+            tabButton.innerHTML = `<span>${browser.title}</span> <span class="close-tab">x</span>`;
+            tabButton.onclick = (e) => {
+                if (e.target.classList.contains('close-tab')) {
+                    closeBrowser(browserId);
+                } else {
+                    activateBrowser(browserId);
+                }
+            };
+            browserTabButtons.appendChild(tabButton);
+            browser.tabButton = tabButton; // Store reference to tab button
+            updateTabButton(browserId);
+        }
+
+        function updateTabButton(browserId) {
+            const browser = browsers[browserId];
+            if (!browser || !browser.tabButton) return;
+
+            let tabTitle = 'New Tab';
+            if (browser.url && browser.url !== 'about:blank') {
+                try {
+                    // Attempt to get the actual page title from the iframe
+                    tabTitle = browser.iframe.contentDocument.title || new URL(browser.url).hostname;
+                } catch {
+                    tabTitle = new URL(browser.url).hostname;
+                }
+            }
+            if (browser.vpnCountryCode) {
+                const country = europeanCountries.find(c => c.code === browser.vpnCountryCode);
+                if (country) {
+                    tabTitle = `[${country.code}] ${tabTitle}`;
+                }
+            }
+            browser.title = tabTitle; // Update stored title
+            browser.tabButton.querySelector('span:first-child').textContent = tabTitle;
+            browser.tabButton.title = tabTitle;
+        }
+
+        function activateBrowser(browserId) {
+            if (activeBrowserId === browserId) return;
+
+            // Deactivate previous active browser
+            if (activeBrowserId && browsers[activeBrowserId]) {
+                browsers[activeBrowserId].element.classList.remove('active-view');
+                browsers[activeBrowserId].tabButton.classList.remove('active');
+            }
+
+            // Activate new browser
+            const newActiveBrowser = browsers[browserId];
+            if (newActiveBrowser) {
+                newActiveBrowser.element.classList.add('active-view');
+                newActiveBrowser.tabButton.classList.add('active');
+                activeBrowserId = browserId;
+
+                // If in single view mode, ensure only the active one is visible
+                if (browserWindowsContainer.classList.contains('single-view')) {
+                    Array.from(browserWindowsContainer.children).forEach(child => {
+                        if (child.classList.contains('browser-window')) {
+                            child.style.display = (child.id === browserId) ? 'flex' : 'none';
+                        }
+                    });
+                }
+            }
+        }
+
+        function closeBrowser(browserId) {
+            if (!browsers[browserId]) return;
+
+            // Remove elements from DOM
+            browsers[browserId].element.remove();
+            browsers[browserId].tabButton.remove();
+
+            // Delete from data store
+            delete browsers[browserId];
+
+            // If the closed browser was active, activate another one
+            if (activeBrowserId === browserId) {
+                const remainingBrowserIds = Object.keys(browsers);
+                if (remainingBrowserIds.length > 0) {
+                    activateBrowser(remainingBrowserIds[0]);
+                } else {
+                    activeBrowserId = null;
+                }
+            }
+        }
+
+        addBrowserButton.addEventListener('click', () => createBrowserWindow());
+
+        multiViewButton.addEventListener('click', () => {
+            browserWindowsContainer.classList.remove('single-view');
+            multiViewButton.classList.add('active');
+            singleViewButton.classList.remove('active');
+            // Ensure all browser windows are visible in multi-view
+            Array.from(browserWindowsContainer.children).forEach(child => {
+                if (child.classList.contains('browser-window')) {
+                    child.style.display = 'flex';
+                }
+            });
+        });
+
+        singleViewButton.addEventListener('click', () => {
+            browserWindowsContainer.classList.add('single-view');
+            singleViewButton.classList.add('active');
+            multiViewButton.classList.remove('active');
+            // Show only the active browser window
+            Array.from(browserWindowsContainer.children).forEach(child => {
+                if (child.classList.contains('browser-window')) {
+                    child.style.display = (child.id === activeBrowserId) ? 'flex' : 'none';
+                }
+            });
+        });
+
+        // Initialize with one browser window
+        createBrowserWindow('https://www.google.com');
+
+        // Placeholder for IPinfo integration - This would be a backend call in a real app
+        // Example: Fetch user's current IP info (for display, not for VPN routing)
+        async function getMyIpInfo() {
+            // Replace with your actual API Key
+            const ipinfoApiKey = '48b1a6b1af1df5'; // <<< GANTI INI DENGAN API KEY ANDA
+            if (!ipinfoApiKey || ipinfoApiKey === '48b1a6b1af1df5') {
+                console.warn("Please replace '48b1a6b1af1df5' with your actual IPinfo API key.");
+                return;
+            }
+
+            try {
+                // In a real scenario, this might be a backend endpoint that makes the call
+                // to ipinfo to avoid exposing the API key directly in frontend
+                const response = await fetch(`https://ipinfo.io/json?token=${ipinfoApiKey}`);
+                const data = await response.json();
+                console.log("Your Current IP Info:", data);
+                // You could display this somewhere on the page, e.g., in a status bar
+            } catch (error) {
+                console.error("Error fetching IP info:", error);
+            }
+        }
+
+        getMyIpInfo(); // Call on startup
+    </script>
+</body>
+</html>
